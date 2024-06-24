@@ -1,4 +1,5 @@
 import torch
+from torch import nn
 
 
 def rank(s, tau):
@@ -13,3 +14,19 @@ def split(w, tau):
     k = rank(s, tau)
     root = s[:k].sqrt()
     return root[:, None] * v[:k], u[:, :k] * root
+
+
+def factorize(layer, tau):
+    w = layer.weight.detach().flatten(1)
+    a, b = split(w, tau)
+    k, (m, n) = len(a), w.shape
+    if k * (m + n) >= m * n:  # no savings, keep it dense
+        return layer
+    bias = layer.bias is not None
+    first = nn.Linear(n, k, bias=False)
+    second = nn.Linear(k, m, bias=bias)
+    first.weight.data = a.reshape(first.weight.shape).to(w)
+    second.weight.data = b.reshape(second.weight.shape).to(w)
+    if bias:
+        second.bias.data = layer.bias.detach().clone()
+    return nn.Sequential(first, second)
