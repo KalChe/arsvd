@@ -23,8 +23,14 @@ def factorize(layer, tau):
     if k * (m + n) >= m * n:  # no savings, keep it dense
         return layer
     bias = layer.bias is not None
-    first = nn.Linear(n, k, bias=False)
-    second = nn.Linear(k, m, bias=bias)
+    if isinstance(layer, nn.Linear):
+        first = nn.Linear(n, k, bias=False)
+        second = nn.Linear(k, m, bias=bias)
+    else:
+        first = nn.Conv2d(layer.in_channels, k, layer.kernel_size, layer.stride,
+                          layer.padding, layer.dilation, bias=False,
+                          padding_mode=layer.padding_mode)
+        second = nn.Conv2d(k, m, 1, bias=bias)
     first.weight.data = a.reshape(first.weight.shape).to(w)
     second.weight.data = b.reshape(second.weight.shape).to(w)
     if bias:
