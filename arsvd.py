@@ -1,3 +1,5 @@
+import copy
+
 import torch
 from torch import nn
 
@@ -36,3 +38,12 @@ def factorize(layer, tau):
     if bias:
         second.bias.data = layer.bias.detach().clone()
     return nn.Sequential(first, second)
+
+
+def compress(model, tau):
+    model = copy.deepcopy(model)
+    for name, layer in list(model.named_modules()):
+        if name and type(layer) in (nn.Linear, nn.Conv2d) and getattr(layer, "groups", 1) == 1:
+            parent, _, child = name.rpartition(".")
+            setattr(model.get_submodule(parent), child, factorize(layer, tau))
+    return model
