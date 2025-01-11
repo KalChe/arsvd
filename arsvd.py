@@ -5,8 +5,9 @@ from torch import nn
 
 
 def rank(s, tau):
+    # smallest k whose partial entropy reaches tau of the total
     p = s / s.sum()
-    h = p.cumsum(0)
+    h = torch.special.entr(p).cumsum(0)
     return int((h >= tau * h[-1]).int().argmax()) + 1
 
 
